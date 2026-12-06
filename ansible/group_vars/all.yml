@@ -1,0 +1,6 @@
+---
+app_image: ghcr.io/vlplay021/devops-ci-app
+app_tag: "11e02128bab50503769a12bfd2d77540346217b5"
+app_container_name: devops-ci-app
+app_host_port: 5003
+app_internal_port: 5000
