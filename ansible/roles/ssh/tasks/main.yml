@@ -34,7 +34,7 @@
       PasswordAuthentication no
       PubkeyAuthentication yes
       PermitEmptyPasswords no
-      AllowUsers student devops
+      AllowUsers devops
       X11Forwarding no
     dest: /etc/ssh/sshd_config.d/00-ansible-hardening.conf
     owner: root
@@ -47,7 +47,12 @@
     rule: allow
     port: "{{ item }}"
     proto: tcp
-  loop: ["2222", "80", "443"]
+  loop: ["80", "443"]
+- name: Preserve rate limiting for management SSH
+  community.general.ufw:
+    rule: limit
+    port: "2222"
+    proto: tcp
 - name: Set incoming firewall policy
   community.general.ufw:
     default: deny
@@ -59,4 +64,4 @@
 - name: Enable firewall
   community.general.ufw:
     state: enabled
-    logging: low
+    logging: medium

@@ -1,0 +1,43 @@
+---
+- name: Verify deployed configuration
+  hosts: vm
+  become: true
+  tasks:
+    - name: Check SSH effective configuration
+      ansible.builtin.command: sshd -T
+      register: sshd_effective
+      changed_when: false
+    - name: Assert password authentication is disabled
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in sshd_effective.stdout"
+          - "'permitrootlogin no' in sshd_effective.stdout"
+    - name: Read container facts
+      community.docker.docker_container_info:
+        name: "{{ app_container_name }}"
+      register: container_info
+    - name: Assert container is running
+      ansible.builtin.assert:
+        that:
+          - container_info.exists
+          - container_info.container.State.Running
+    - name: Check direct application health
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_host_port }}/health"
+      register: direct_health
+    - name: Assert health payload
+      ansible.builtin.assert:
+        that:
+          - direct_health.status == 200
+          - direct_health.json.status == "ok"
+    - name: Check health through Nginx from controller
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/health"
+      delegate_to: localhost
+      become: false
+      register: nginx_health
+    - name: Assert external health
+      ansible.builtin.assert:
+        that:
+          - nginx_health.status == 200
+          - nginx_health.json.status == "ok"
